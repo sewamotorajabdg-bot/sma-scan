@@ -3,25 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#facc15">
+<meta name="theme-color" content="#FFD447">
 <title>Scan QR Motor · Sewa Motor Aja!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="brand/favicon-64.png">
 <link rel="apple-touch-icon" href="brand/ikon-180.png">
 <style>
-  html,body { margin:0; height:100%; background:#000; color:#fff; font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif; overflow:hidden; }
+  html,body { margin:0; height:100%; background:#000; color:#fff; font:500 16px/24px 'Plus Jakarta Sans',system-ui,-apple-system,Roboto,sans-serif; overflow:hidden; }
   video { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; }
   .top { position:fixed; top:0; left:0; right:0; padding:16px; display:flex; justify-content:space-between; align-items:center; background:linear-gradient(#000a,#0000); z-index:2; }
   .top .lg { display:flex; flex-direction:column; gap:3px; } .top .lg img { width:150px; display:block; } .top .lg small { color:#D3D0C6; font-size:12px; font-weight:600; }
-  button { border:0; border-radius:12px; padding:10px 14px; font-weight:700; font-size:14px; background:#facc15; color:#1c1917; }
-  button.dk { background:#1c1917cc; color:#facc15; border:1px solid #facc1566; }
+  button { font-family:inherit; border:0; border-radius:999px; padding:10px 16px; font-weight:700; font-size:14px; background:#FFD447; color:#20201E; }
+  button.dk { background:#20201Ecc; color:#FFD447; border:1px solid #FFD44766; }
   .frame { position:fixed; left:50%; top:46%; width:68vmin; height:68vmin; transform:translate(-50%,-50%); border-radius:22px; box-shadow:0 0 0 100vmax #0008; z-index:1; }
-  .frame:before { content:''; position:absolute; inset:0; border:3px solid #facc15; border-radius:22px; }
-  .frame .ln { position:absolute; left:8%; right:8%; height:3px; background:#facc15; box-shadow:0 0 12px #facc15; animation:sc 1.8s ease-in-out infinite alternate; border-radius:3px; }
+  .frame:before { content:''; position:absolute; inset:0; border:3px solid #FFD447; border-radius:22px; }
+  .frame .ln { position:absolute; left:8%; right:8%; height:3px; background:#FFD447; box-shadow:0 0 12px #FFD447; animation:sc 1.8s ease-in-out infinite alternate; border-radius:3px; }
   @keyframes sc { from { top:8%; } to { top:92%; } }
-  .frame.hit:before { border-color:#22c55e; } .frame.hit .ln { display:none; }
+  .frame.hit:before { border-color:#216747; } .frame.hit .ln { display:none; }
   .msg { position:fixed; left:16px; right:16px; bottom:calc(28px + env(safe-area-inset-bottom)); text-align:center; z-index:2; }
   .msg p { margin:0 0 12px; font-weight:600; text-shadow:0 1px 4px #000; }
-  .err { background:#1c1917; border:1px solid #facc15; border-radius:16px; padding:16px; text-align:left; }
+  .err { background:#20201E; border:1px solid #FFD447; border-radius:16px; padding:16px; text-align:left; }
 </style>
 </head>
 <body>
@@ -87,7 +88,7 @@ function start() {
       var tr = st.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {};
       if (caps.torch) {
         var on = false, b = document.getElementById('torch'); b.style.display = '';
-        b.onclick = function () { on = !on; tr.applyConstraints({ advanced: [{ torch: on }] }); b.style.background = on ? '#facc15' : ''; };
+        b.onclick = function () { on = !on; tr.applyConstraints({ advanced: [{ torch: on }] }); b.style.background = on ? '#FFD447' : ''; };
       }
       var ready = ('BarcodeDetector' in window)
         ? BarcodeDetector.getSupportedFormats().then(function (f) { if (f.indexOf('qr_code') >= 0) det = new BarcodeDetector({ formats: ['qr_code'] }); else throw 0; }).catch(function () { return loadJsQr().then(function (j) { jsQR = j; }); })
