@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#facc15">
+<title>Scan QR Motor</title>
+<style>
+  html,body { margin:0; height:100%; background:#000; color:#fff; font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif; overflow:hidden; }
+  video { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; }
+  .top { position:fixed; top:0; left:0; right:0; padding:16px; display:flex; justify-content:space-between; align-items:center; background:linear-gradient(#000a,#0000); z-index:2; }
+  .top b { color:#facc15; font-size:17px; }
+  button { border:0; border-radius:12px; padding:10px 14px; font-weight:700; font-size:14px; background:#facc15; color:#1c1917; }
+  button.dk { background:#1c1917cc; color:#facc15; border:1px solid #facc1566; }
+  .frame { position:fixed; left:50%; top:46%; width:68vmin; height:68vmin; transform:translate(-50%,-50%); border-radius:22px; box-shadow:0 0 0 100vmax #0008; z-index:1; }
+  .frame:before { content:''; position:absolute; inset:0; border:3px solid #facc15; border-radius:22px; }
+  .frame .ln { position:absolute; left:8%; right:8%; height:3px; background:#facc15; box-shadow:0 0 12px #facc15; animation:sc 1.8s ease-in-out infinite alternate; border-radius:3px; }
+  @keyframes sc { from { top:8%; } to { top:92%; } }
+  .frame.hit:before { border-color:#22c55e; } .frame.hit .ln { display:none; }
+  .msg { position:fixed; left:16px; right:16px; bottom:calc(28px + env(safe-area-inset-bottom)); text-align:center; z-index:2; }
+  .msg p { margin:0 0 12px; font-weight:600; text-shadow:0 1px 4px #000; }
+  .err { background:#1c1917; border:1px solid #facc15; border-radius:16px; padding:16px; text-align:left; }
+</style>
+</head>
+<body>
+<video id="v" playsinline muted autoplay></video>
+<div class="top"><b>🛵 Scan QR Motor</b><span><button id="torch" class="dk" style="display:none">🔦</button> <button class="dk" onclick="back()">Batal</button></span></div>
+<div class="frame" id="frame"><div class="ln"></div></div>
+<div class="msg"><p id="m">Arahkan kamera ke stiker QR di motor</p></div>
+<script>
+// Halaman ini sengaja di luar Apps Script: di dalam iframe Apps Script kamera live diblokir.
+// Setelah QR terbaca, kembali ke aplikasi staf dengan ?unit=ID.
+var q = new URLSearchParams(location.search);
+var APP = q.get('back') || localStorage.getItem('sma_app') || '';
+if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/(exec|dev)$/.test(APP)) APP = '';   // cegah open redirect
+if (APP) localStorage.setItem('sma_app', APP);
+var v = document.getElementById('v'), done = false, det = null, jsQR = null, cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+
+function back() { if (APP) location.replace(APP); else history.back(); }
+function say(t) { document.getElementById('m').textContent = t; }
+function unitOf(t) {
+  t = String(t || '').trim();
+  var m = t.match(/[?&]unit=([^&#\s]+)/i);
+  var id = decodeURIComponent(m ? m[1] : t).toUpperCase().trim();
+  return /^[A-Z0-9][A-Z0-9_-]{1,19}$/.test(id) ? id : '';
+}
+function found(text) {
+  var id = unitOf(text);
+  if (!id || done) return;
+  done = true;
+  document.getElementById('frame').classList.add('hit');
+  if (navigator.vibrate) navigator.vibrate(80);
+  say('✅ ' + id + ' — membuka aplikasi…');
+  if (!APP) { say('✅ ' + id + ' terbaca, tapi alamat aplikasi belum diketahui. Buka lewat tombol Scan di aplikasi.'); return; }
+  setTimeout(function () { location.replace(APP + '?unit=' + encodeURIComponent(id)); }, 250);
+}
+function loadJsQr() {
+  return new Promise(function (ok, no) {
+    var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+    s.onload = function () { ok(window.jsQR); }; s.onerror = no; document.head.appendChild(s);
+  });
+}
+function tick() {
+  if (done) return;
+  if (v.readyState >= 2 && v.videoWidth) {
+    if (det) {
+      det.detect(v).then(function (r) { if (r && r[0]) found(r[0].rawValue); }).catch(function () {}).then(function () { setTimeout(tick, 120); });
+      return;
+    }
+    if (jsQR) {
+      // potong area tengah (kotak bidik) supaya cepat
+      var s = Math.min(v.videoWidth, v.videoHeight) * 0.8, sx = (v.videoWidth - s) / 2, sy = (v.videoHeight - s) / 2, d = Math.min(640, s);
+      cv.width = cv.height = d; cx.drawImage(v, sx, sy, s, s, 0, 0, d, d);
+      var r = jsQR(cx.getImageData(0, 0, d, d).data, d, d, { inversionAttempts: 'dontInvert' });
+      if (r && r.data) found(r.data);
+    }
+  }
+  setTimeout(tick, 120);
+}
+function start() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return fail('Browser ini tidak mendukung kamera. Buka pakai Chrome.');
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })
+    .then(function (st) {
+      v.srcObject = st; v.play();
+      var tr = st.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {};
+      if (caps.torch) {
+        var on = false, b = document.getElementById('torch'); b.style.display = '';
+        b.onclick = function () { on = !on; tr.applyConstraints({ advanced: [{ torch: on }] }); b.style.background = on ? '#facc15' : ''; };
+      }
+      var ready = ('BarcodeDetector' in window)
+        ? BarcodeDetector.getSupportedFormats().then(function (f) { if (f.indexOf('qr_code') >= 0) det = new BarcodeDetector({ formats: ['qr_code'] }); else throw 0; }).catch(function () { return loadJsQr().then(function (j) { jsQR = j; }); })
+        : loadJsQr().then(function (j) { jsQR = j; });
+      ready.then(tick, function () { fail('Gagal memuat pembaca QR. Cek koneksi internet.'); });
+    })
+    .catch(function (e) {
+      fail(e && e.name === 'NotAllowedError'
+        ? 'Izin kamera ditolak. Ketuk ikon gembok di address bar → Izin → Kamera → Izinkan, lalu muat ulang.'
+        : 'Kamera tidak bisa dibuka (' + (e && e.name || e) + ').');
+    });
+}
+function fail(t) {
+  document.querySelector('.msg').innerHTML = '<div class="err">' + t + '<br><br><button onclick="back()">← Kembali ke aplikasi</button></div>';
+  document.getElementById('frame').style.display = 'none';
+}
+start();
+</script>
+</body>
+</html>
